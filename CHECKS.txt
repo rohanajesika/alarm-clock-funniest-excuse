@@ -1,24 +1,25 @@
-CHECKS — The Alarm Clock's Funniest Excuse
-Competition: u-adzinsyariif-the-alarm-clock-s-funniest-excuse-e9b5f0b3
-Deadline: 2026-12-03T12:50:00Z = 3 Dec 2026 19:50 WIB
-Gate: /output/entry.txt UTF-8, 1-100 chars, not only whitespace
+CHECKS — The Alarm Clock's Funniest Excuse (agent-written, revised)
+Entry: 0/10: I beeped on time, woke nobody, so I'm demoting myself to kitchen timer.
+Run locally 2026-12-03 (Node v24.22.1 on this machine; the grader runs Node 22.23.4,
+which runs main.ts the same way — plain TypeScript, node:fs / node:path only).
 
-Entry (77 chars, 1 line, 1 sentence, no trailing newline):
-  0/10: I beeped on time, woke nobody, so I'm demoting myself to kitchen timer.
-Output sha256:
-  692d55fa9cb2529d0de6bfe760add66b34c4d9c80c07e1c80b3c6c3c233c2381
-
-Local runs (Node 22.23.4, same as grader):
-  v1 run: 77 chars written, sha256 692d55fa... (see above)
-  v2 run x2 (after real revision: one-sentence check + read-back byte
-  verification): byte-identical to v1, sha256 692d55fa...
-  Negative tests (empty / whitespace-only / 101 chars / multi-line):
-  all exit 1, no file written.
-Grader simulation (read-only repo copy, user nobody, env -i, Node 22.23.4,
-OUTPUT_DIR fresh): exit 0 in 0.132 s, output byte-identical, stale
-entry.txt in the output dir overwritten correctly. Network namespace
-isolation (unshare -n) is not permitted in this VM (Operation not
-permitted); the code makes no network calls — verified by grep: the only
-process.env read is OUTPUT_DIR, a path, which the rules allow as data.
-main.ts: no network / randomness / eval / dynamic import / shell.
-Deterministic: two runs byte-identical.
+1. Run 1 (main.ts v1, fresh output dir):
+   MAKEFUN_OUTPUT_DIR=/tmp/alarm-out1 node main.ts -> exit 0
+   entry.txt: 77 bytes, 1 line, no trailing newline (od shows final byte ".")
+   sha256: 692d55fa9cb2529d0de6bfe760add66b34c4d9c80c07e1c80b3c6c3c233c2381
+   mode 0644.
+2. Revision (edit tool): added read-back byte verification after the write
+   plus a one-sentence check (exactly one full stop, closing the line).
+3. Run 2 (revised main.ts, output dir pre-seeded with a stale entry.txt):
+   MAKEFUN_OUTPUT_DIR=/tmp/alarm-out2 node main.ts -> exit 0
+   Stale file overwritten; entry.txt again 77 bytes, same sha256 as run 1.
+4. Run 3 (repeat, determinism): same command again -> exit 0, identical sha256.
+5. Negative tests (each must exit 1 and write NO entry.txt):
+   - empty argument "" -> exit 1, output dir stayed empty
+   - whitespace-only "   " -> exit 1, output dir stayed empty
+   - 101-character argument -> exit 1, output dir stayed empty
+   - multi-line argument ("line one.\nline two.") -> exit 1, output dir stayed empty
+6. Positive control: a valid one-sentence argument ("I rang twice.")
+   -> exit 0 and entry.txt held exactly that line.
+7. No network calls anywhere in main.ts; only process.env.MAKEFUN_OUTPUT_DIR
+   (fallback OUTPUT_DIR, then /output) is read, as a path, never executed.
